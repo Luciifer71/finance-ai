@@ -7,7 +7,7 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M9 (M0-M8 done)
+- Current milestone: M9 paused (M0-M8 done; code review of M0-M8 awaiting approval)
 - Status: IN PROGRESS
 - Branch: `claude/hopeful-euler-ro7kla` (M0-M4 merged to main in PR #7; M5+ on the same branch)
 - Last updated: 2026-11-18
@@ -36,6 +36,10 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-29: Krishay's decision: the four Karpathy working principles are now part of the project
+  `CLAUDE.md`, and **when something is unclear, ask him first** (simple words, clear options, say if
+  it affects money, privacy or security). Nothing is deleted without his approval. M9 paused until
+  the code review findings are approved.
 - 2026-11-18: From M5 on, commits carry a `Co-Authored-By: Claude` trailer (Krishay's request);
   author stays Krishay. Each milestone is pushed when done.
 - 2026-11-18 M8: Extra goal event type `details_changed` (name, priority, link) so that every

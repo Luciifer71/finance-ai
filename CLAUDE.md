@@ -57,9 +57,10 @@ the user's real records.
 - One branch and one PR per milestone: `feat/m<N>-<short-name>`. Merge only when every CI check is
   green (merge commit, not squash). If CI fails because of infrastructure (for example HTTP 5xx while
   downloading a tool), re-run it before touching code.
-- When something is ambiguous: pick the most conservative option that keeps money correct and data
-  private, record the decision in `PROGRESS.md`, and continue. Stop only for the reasons listed in the
-  handoff's "When to stop" section.
+- **When something is unclear, ask Krishay first** (see "Asking Krishay" below). Do not pick an
+  option silently. This replaces the older "decide conservatively and continue" approach in
+  `docs/handoff/BACKEND_HANDOFF.md` section 17 and `docs/handoff/PROMPTS.md`. Record each answer and
+  decision in `PROGRESS.md`.
 - When you need current external facts (library APIs, Supabase auth, provider export options), check
   the official documentation instead of relying on memory.
 - After each milestone, write the learning note described in the handoff (`docs/learning/`), in simple
@@ -76,3 +77,44 @@ HTTP request
   app/schemas/                    (Pydantic request/response models = the API contract)
   app/worker.py                   (background jobs from the PostgreSQL jobs table)
 ```
+
+## Asking Krishay
+- Ask in very simple, easy words. If the decision is complex, explain it plainly first.
+- Offer clear choices he can pick from: "A or B", "yes or no", with your recommendation marked.
+- Always say whether the choice affects **money** (amounts, balances, reports), **privacy** (who can
+  see what), or **security**, and how.
+- Never delete files or code without his approval: list them first, then wait.
+
+## Working principles (Karpathy guidelines; follow on every task)
+These bias toward caution over speed. For trivial tasks, use judgment.
+
+### 1. Think before coding
+Don't assume. Don't hide confusion. Surface tradeoffs. Before implementing:
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them; don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+### 2. Simplicity first
+Minimum code that solves the problem. Nothing speculative.
+- No features beyond what was asked. No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it. Would a senior engineer call it
+  overcomplicated? Then simplify.
+
+### 3. Surgical changes
+Touch only what you must. Clean up only your own mess.
+- Don't "improve" adjacent code, comments or formatting. Don't refactor what isn't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it; don't delete it.
+- Remove imports, variables and functions that YOUR change made unused; leave pre-existing dead
+  code unless asked.
+- The test: every changed line traces directly to the request.
+
+### 4. Goal-driven execution
+Define success criteria. Loop until verified.
+- "Add validation" -> write tests for invalid inputs, then make them pass.
+- "Fix the bug" -> write a test that reproduces it, then make it pass.
+- "Refactor X" -> ensure tests pass before and after.
+- For multi-step tasks, state a brief plan: `1. [step] -> verify: [check]`.
