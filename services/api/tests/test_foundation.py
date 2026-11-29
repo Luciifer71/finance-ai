@@ -267,13 +267,15 @@ def test_dev_auth_refuses_to_start_outside_development():
 
 
 def test_production_requires_jwks_settings_and_database(monkeypatch: pytest.MonkeyPatch):
+    # Explicit values: a developer's .env (e.g. AUTH_MODE=dev) must not change this test.
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(RuntimeError, match="AUTH_JWKS_URL"):
-        create_app(Settings(app_env="production"))
+        create_app(Settings(app_env="production", auth_mode="jwks"))
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         create_app(
             Settings(
                 app_env="production",
+                auth_mode="jwks",
                 auth_jwks_url="https://x.invalid/jwks",
                 auth_issuer="https://x.invalid",
                 database_url=None,

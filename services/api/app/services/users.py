@@ -16,6 +16,7 @@ from app.core.errors import ProblemError
 from app.core.security import VerifiedClaims
 from app.domain.defaults import DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, SEED_RULES
 from app.models import CategorizationRule, Category, User
+from app.services.categorization import SEED_RULE_PRIORITY
 
 
 def get_or_provision_user(session: Session, claims: VerifiedClaims) -> User:
@@ -70,7 +71,7 @@ def _seed_new_user(session: Session, user_id: object) -> None:
                 user_id=user_id,
                 pattern=pattern,
                 category_id=categories[category_name].id,
-                priority=100,
+                priority=SEED_RULE_PRIORITY,
                 created_from="seed",
             )
         )

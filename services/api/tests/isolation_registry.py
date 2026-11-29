@@ -150,3 +150,58 @@ register(
         deletes=[("DELETE", "/api/v1/transfers/{id}")],
     )
 )
+
+
+def _create_job(client: TestClient, user: ApiUser) -> str:
+    import_id = _create_import(client, user)
+    response = client.post(f"/api/v1/imports/{import_id}/commit", headers=user.headers)
+    assert response.status_code == 200, response.text
+    return str(response.json()["categorize_job_id"])
+
+
+register(IsolatedResource(name="jobs", create=_create_job, detail="/api/v1/jobs/{id}"))
+
+
+def _create_budget(client: TestClient, user: ApiUser) -> str:
+    response = client.post(
+        "/api/v1/budgets", json={"month": "2026-11", "amount": "777.00"}, headers=user.headers
+    )
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+register(
+    IsolatedResource(
+        name="budgets",
+        create=_create_budget,
+        detail="/api/v1/budgets/{id}",
+        updates=[("PATCH", "/api/v1/budgets/{id}", {"amount": "1.00"})],
+        deletes=[("DELETE", "/api/v1/budgets/{id}")],
+        lists=["/api/v1/budgets", "/api/v1/budgets/status?month=2026-11"],
+    )
+)
+
+
+def _create_goal(client: TestClient, user: ApiUser) -> str:
+    response = client.post(
+        "/api/v1/goals",
+        json={"name": "Private goal", "kind": "savings", "target_amount": "999.00"},
+        headers=user.headers,
+    )
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+register(
+    IsolatedResource(
+        name="goals",
+        create=_create_goal,
+        detail="/api/v1/goals/{id}",
+        updates=[
+            ("PATCH", "/api/v1/goals/{id}", {"name": "stolen", "status": "abandoned"}),
+            ("POST", "/api/v1/goals/{id}/events", {"event_type": "contribution", "amount": "1"}),
+            ("GET", "/api/v1/goals/{id}/projection?monthly_saving=100", {}),
+        ],
+        lists=["/api/v1/goals"],
+    )
+)

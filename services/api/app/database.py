@@ -36,14 +36,6 @@ def create_session_factory(engine: Engine) -> sessionmaker[Session]:
     )
 
 
-def get_session(
-    session_factory: sessionmaker[Session],
-) -> Iterator[Session]:
-    """Provide a session with cleanup."""
-    with session_factory() as session:
-        yield session
-
-
 def get_db(request: Request) -> Iterator[Session]:
     """FastAPI dependency: one session per request.
 

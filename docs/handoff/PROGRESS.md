@@ -7,25 +7,25 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M5 (M0-M4 done)
+- Current milestone: M10 (M0-M9 done)
 - Status: IN PROGRESS
-- Branch: `claude/hopeful-euler-ro7kla` (all milestones; see Decisions)
+- Branch: `claude/hopeful-euler-ro7kla` (M0-M4 merged to main in PR #7; M5+ on the same branch)
 - Last updated: 2026-11-18
 
 ## Milestones
 | ID | Name | Status | PR | Learning note |
 |---|---|---|---|---|
 | pre | Ledger schema v2, fingerprints | done | #6 | (explained in chat) |
-| M0 | Foundation and guardrails | done | branch (PR at end) | docs/learning/M0-foundation.md |
-| M1 | Authentication and user isolation | done | branch (PR at end) | docs/learning/M1-authentication.md |
-| M2 | Accounts, categories, balances, transaction reads | done | branch (PR at end) | docs/learning/M2-accounts-balances.md |
-| M3 | CSV import pipeline | done | branch (PR at end) | docs/learning/M3-csv-import.md |
-| M4 | Ledger integrity | done | branch (PR at end) | docs/learning/M4-ledger-integrity.md |
-| M5 | Jobs and categorization | todo | | |
-| M6 | Reports and budgets | todo | | |
-| M7 | Week-2 gate: export, restore, isolation, end-to-end | todo | | |
-| M8 | Goals, wishlist, projections, purchase scenario | todo | | |
-| M9 | Forecast and insights | todo | | |
+| M0 | Foundation and guardrails | done | #7 | docs/learning/M0-foundation.md |
+| M1 | Authentication and user isolation | done | #7 | docs/learning/M1-authentication.md |
+| M2 | Accounts, categories, balances, transaction reads | done | #7 | docs/learning/M2-accounts-balances.md |
+| M3 | CSV import pipeline | done | #7 | docs/learning/M3-csv-import.md |
+| M4 | Ledger integrity | done | #7 | docs/learning/M4-ledger-integrity.md |
+| M5 | Jobs and categorization | done | (next PR) | docs/learning/M5-jobs-categorization.md |
+| M6 | Reports and budgets | done | (next PR) | docs/learning/M6-reports-budgets.md |
+| M7 | Week-2 gate: export, restore, isolation, end-to-end | done | (next PR) | docs/learning/M7-export-restore-seed.md |
+| M8 | Goals, wishlist, projections, purchase scenario | done | (next PR) | docs/learning/M8-goals-scenarios.md |
+| M9 | Forecast and insights | done | (next PR) | docs/learning/M9-forecast-insights.md |
 | M10 | Assistant | todo | | |
 | M11 | Security, reliability, performance | todo | | |
 | M12 | Provider matrix and import diagnostics | todo | | |
@@ -36,6 +36,88 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-29 Krishay's answers for M9: (1) forecast range MAD uses up to the last 12 complete months'
+  net cash flow; (2) the unusual-spending rule checks expenses posted in the last 30 days; (3) 6+
+  complete months but MAD not below 25% of mean absolute net -> confidence `medium`; (4) each insight
+  cites up to its 10 largest transactions.
+- 2026-11-29 M9: Forecast eligibility: at least 60 days from the first transaction to today and at
+  least 2 complete months (same "complete month" rule as goal projections, shared code). Uses up to
+  the last 12 complete months; forecasts start next month (the current month is not forecast).
+  Seasonality factor is 1 when the 12-month mean is 0 or negative. Insights are computed on request
+  (no `detect_recurring` job: not needed, simpler). Recurring gap median is rounded half-up to whole
+  days; a payment is "due" when next_expected is today..today+14. Insight order: budget at risk,
+  unusual, recurring due, top categories.
+- 2026-11-29 Krishay's answer on commits: this cloud session's own signing is turned off for this repo
+  (its key is not on his GitHub account, so GitHub showed "Unverified"); commits are unsigned with
+  author name `Luciifer71` <krishayshah77@gmail.com>; merges done on GitHub are signed (Verified).
+- 2026-11-29: Krishay's decision: the four Karpathy working principles are now part of the project
+  `CLAUDE.md`, and **when something is unclear, ask him first** (simple words, clear options, say if
+  it affects money, privacy or security). Nothing is deleted without his approval. M9 paused until
+  the code review findings are approved.
+- 2026-11-29: Code review cleanup approved by Krishay. Deleted dead code: `get_owned()`,
+  `next_period_start()`, `database.get_session()`, `app/domain/finance.py` + `tests/test_finance.py`
+  (replaced by fingerprints and `domain/reports.py`), `docs/day-01-checklist.md`. Fixed: seed rule
+  priority uses its constant; services/ai README marks M9/M10 files as planned; budgets take both
+  timestamps from the injected clock (test added); HUMAN_TODO lists Krishay's open items; PROMPTS.md
+  follows the ask-first rule. Kept for M9-M13: rate-limit settings, access_audit, parser header
+  counts, format_money, merchant normalization, report queries, job runner, external_id column.
+- 2026-11-18: From M5 on, commits carry a `Co-Authored-By: Claude` trailer (Krishay's request);
+  author stays Krishay. Each milestone is pushed when done.
+- 2026-11-18 M8: Extra goal event type `details_changed` (name, priority, link) so that every
+  change is in the history; the handoff's list covers only target, date, status and notes.
+- 2026-11-18 M8: Contributions/withdrawals are refused on abandoned goals (409); allowed on achieved
+  ones. Lowering the target to at or below the saved amount also auto-achieves (actor system).
+- 2026-11-18 M8: "Complete month" for the default saving rate: a calendar month before the current
+  one, starting on or after the user's first transaction date (a first month that starts mid-month
+  is skipped, so it cannot understate saving).
+- 2026-11-18 M8: `whole_months_between` counts completed months (18 Nov -> 17 May = 5); a past target
+  date gives `months_until_target = 1` plus `target_date_passed: true`.
+- 2026-11-18 M8: Purchase scenario takes an optional `category_id` so the right category budget is
+  checked; the all-spending budget is always checked. Balance after = base balance - amount, and
+  it keeps the base balance's verified/estimated status. Response says `written: false`.
+- 2026-11-18 M7: Export adds `transaction_events.json` (audit history is the user's data too) and
+  puts balance snapshots inside `accounts.json`. Not exported: jobs, import staging rows,
+  categorization rules, access_audit (operational). The manifest has no timestamp, and the zip uses
+  fixed entry timestamps, so identical data gives an identical file.
+- 2026-11-18 M7: CSV escaping also prefixes cells that start with `'`, so un-escaping is exact.
+- 2026-11-18 M7: The restore function is test-only (`tests/export_restore.py`), restoring as a new
+  user into a scratch database `finance_restore_scratch`.
+- 2026-11-18 M7: Seed users `user.a@example.test` / `user.b@example.test`: 3 complete months before
+  the current one plus the current month up to today; deterministic per user and month; ATM
+  withdrawals paired to the wallet; one Amazon order with a linked partial refund; budgets for the
+  current month.
+- 2026-11-18: `scripts/dev.py demo` (app/tools/demo.py) built early (handoff lists it for M13)
+  because manual testing in /docs was tiring and error-prone (Swagger pre-fills placeholder ids).
+  It runs journeys 1-7 on a scratch database with 26 checked values; also a pytest, a CI step and
+  the last step of `dev.py check`. M13 extends it to journeys 8-12.
+- 2026-11-18 fix: found while Krishay tried /docs by hand. (1) Access log showed "/accounts"
+  instead of "/api/v1/accounts" (FastAPI 0.16x reports routes without router prefixes); the
+  middleware now rebuilds the full template. (2) Redaction mangled our own request ids (hex with 6+
+  digits); request_id/user/job_id are exempt. (3) OpenAPI documented FastAPI's `{"detail": [...]}`
+  422 shape; it now documents the real `application/problem+json` Problem/ValidationProblem and a
+  401 on every /api/v1 operation (`core/openapi.py`).
+- 2026-11-18 M6: Reports use SQL aggregation; a test checks SQL totals equal the pure Python
+  definitions (`domain/reports.py`) for every day/week/month/year bucket of the fixture.
+- 2026-11-18 M6: Timeseries returns every period in the range (empty ones as zeros); the first and
+  last buckets are clipped to `from`/`to`; at most 400 buckets (422 `report.too_many_buckets`).
+- 2026-11-18 M6: Category share percent is relative to total net spending, `null` when that total
+  is 0 or negative. Expenses with no category and those in "Uncategorized" are one bucket.
+- 2026-11-18 M6: Budget `spent` = the whole month's net spending (section 6.8 literally), so
+  future-dated manual rows in the current month count. Budgets for income categories are refused.
+  Budget month and category are fixed after creation (delete and recreate); budgets can be
+  deleted (plans, not ledger facts). Projection outside the current month: `not_current_month`.
+- 2026-11-18 M6: The isolation harness now treats every `*_id` field as an id (stricter leak check).
+- 2026-11-18 M5: A claim counts as an attempt (attempts + 1 when a job starts), so a worker crash
+  also uses an attempt; after an exception the job is `failed` until `run_after`, then the next
+  poll returns it to `queued` (the handoff's "failed -> back to queued").
+- 2026-11-18 M5: Jitter: delay = min(2^attempts, 900 s) x (0.75 + 0.25 x random).
+- 2026-11-18 M5: `jobs.last_error` stores only the exception type name (messages may hold user data).
+- 2026-11-18 M5: `enqueue` takes `run_after` from the injected clock (not the DB's `now()`); found
+  because tests with a frozen clock failed once the real time passed the frozen time.
+- 2026-11-18 M5: Rule precedence: user > seed, then lower priority (user 10, seed 100), then longer
+  pattern. A rule only applies when its category kind fits the type (expense/refund -> expense,
+  income -> income); transfers are never categorized. Rules match whole words of all merchant
+  tokens. `create_rule` uses the 3-token normalized merchant as pattern and upserts.
 - 2026-11-18 M4: Immutable fact columns (trigger): id, user_id, account_id, amount, direction,
   posted_on, occurred_at, description, source, external_id, fingerprint, import_id,
   import_row_number, created_at. DELETE on transactions is not blocked by a trigger (no code path
@@ -143,6 +225,24 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-29 M9: `dev.py check` all 10 PASS; 441 tests (~43 s); coverage 97%; demo 30/30.
+  Hand-checked: 2-month forecast 23000 (20000..26000), confidence low/medium/high cases, unusual
+  threshold 150.00, Netflix late month -> next 2026-11-26, budget at risk 1500.00 projected.
+- 2026-11-29 cleanup: `dev.py check` all 10 steps PASS; 415 tests (9 removed with dead code, 1 added);
+  coverage 97%; demo 30/30.
+- 2026-11-18 M8: `dev.py check` all 10 steps PASS; demo 30/30 (adds journey 8); 423 tests (~50 s);
+  coverage 96%. Purchase scenario row counts identical in 7 tables before and after.
+- 2026-11-18 M7: `dev.py check` all 10 steps PASS (incl. demo 26/26); 388 tests (~42 s); coverage
+  96%. Export -> restore -> export manifests identical (17 transactions, events, refund, transfer,
+  budgets). Seed run twice on the dev DB: 105/101 added, then 0/0. Operator backup dry run: backup
+  88 KB (pg_dump 17.12), deleted budgets (6 -> 0), restore --yes -> 4 users / 231 transactions /
+  179 events / 6 budgets, identical to before.
+- 2026-11-18 M6: `dev.py check` all PASS; 371 tests (~35 s); coverage 97%. Feb 2028 fixture: month
+  net 4250.00, leap day net -700.50, ISO week 28 Feb-5 Mar net -250.50, year net 6400.00;
+  budget boundaries 799.99 ok / 800.00 warning / 1000.00 over; too_early before day 7.
+- 2026-11-18 M5: `dev.py check` all PASS; 349 tests (~31 s); coverage 97%. Failing handler -> dead
+  after 5 attempts, import still completed, 12 transactions and balance 34125.00 readable; SKIP LOCKED
+  test with 3 real sessions; GitHub CI green for PR #7 before merge.
 - 2026-11-18 M4: `dev.py check` all PASS; 330 tests (~25 s); coverage 97%. DB rejects raw-SQL
   updates to 7 fact columns; refund boundary 600+400=1000 ok, +0.01 rejected; auto-pair only with
   hint and a single candidate.
