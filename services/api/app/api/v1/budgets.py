@@ -47,7 +47,9 @@ def list_budgets(user: CurrentUser, session: DbSession, month: MonthQuery = None
 
 
 @router.post("", response_model=BudgetOut, status_code=status.HTTP_201_CREATED)
-def create_budget(body: BudgetCreate, user: CurrentUser, session: DbSession) -> BudgetOut:
+def create_budget(
+    body: BudgetCreate, user: CurrentUser, session: DbSession, clock: ClockDep
+) -> BudgetOut:
     budget = service.create_budget(
         session,
         user.id,
@@ -55,6 +57,7 @@ def create_budget(body: BudgetCreate, user: CurrentUser, session: DbSession) -> 
         month=parse_month(body.month),
         amount=body.amount,
         warn_at_percent=body.warn_at_percent,
+        now=clock.now(),
     )
     return budget_out(budget)
 

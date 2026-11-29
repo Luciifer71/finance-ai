@@ -28,3 +28,10 @@ Krishay: tick items as you finish them and tell Claude Code in your next prompt.
 
 ## Added by Claude Code
 (Claude Code appends new items here with the date and the reason.)
+- [ ] 2026-11-29: **Send one redacted real bank statement CSV** (see "Before or during the build"
+      above). Until then the `generic_indian_bank_v1` profile is labelled "not yet verified", and a
+      second bank format (M12) stays blocked.
+- [ ] 2026-11-29: **Merge the M5-M8 work into `main`.** It is on branch
+      `claude/hopeful-euler-ro7kla`; ask Claude Code to open the pull request, then check CI is green.
+- [ ] 2026-11-29: **Create the Supabase project** (first item above) when you want real sign-in;
+      until then use `scripts/dev.py token <email>` (development only).

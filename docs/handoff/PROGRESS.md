@@ -7,7 +7,7 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M9 paused (M0-M8 done; code review of M0-M8 awaiting approval)
+- Current milestone: M9 (M0-M8 done; code review cleanup done)
 - Status: IN PROGRESS
 - Branch: `claude/hopeful-euler-ro7kla` (M0-M4 merged to main in PR #7; M5+ on the same branch)
 - Last updated: 2026-11-18
@@ -40,6 +40,13 @@ MERGE_POLICY: auto-after-green-ci
   `CLAUDE.md`, and **when something is unclear, ask him first** (simple words, clear options, say if
   it affects money, privacy or security). Nothing is deleted without his approval. M9 paused until
   the code review findings are approved.
+- 2026-11-29: Code review cleanup approved by Krishay. Deleted dead code: `get_owned()`,
+  `next_period_start()`, `database.get_session()`, `app/domain/finance.py` + `tests/test_finance.py`
+  (replaced by fingerprints and `domain/reports.py`), `docs/day-01-checklist.md`. Fixed: seed rule
+  priority uses its constant; services/ai README marks M9/M10 files as planned; budgets take both
+  timestamps from the injected clock (test added); HUMAN_TODO lists Krishay's open items; PROMPTS.md
+  follows the ask-first rule. Kept for M9-M13: rate-limit settings, access_audit, parser header
+  counts, format_money, merchant normalization, report queries, job runner, external_id column.
 - 2026-11-18: From M5 on, commits carry a `Co-Authored-By: Claude` trailer (Krishay's request);
   author stays Krishay. Each milestone is pushed when done.
 - 2026-11-18 M8: Extra goal event type `details_changed` (name, priority, link) so that every
@@ -204,6 +211,8 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-29 cleanup: `dev.py check` all 10 steps PASS; 415 tests (9 removed with dead code, 1 added);
+  coverage 97%; demo 30/30.
 - 2026-11-18 M8: `dev.py check` all 10 steps PASS; demo 30/30 (adds journey 8); 423 tests (~50 s);
   coverage 96%. Purchase scenario row counts identical in 7 tables before and after.
 - 2026-11-18 M7: `dev.py check` all 10 steps PASS (incl. demo 26/26); 388 tests (~42 s); coverage

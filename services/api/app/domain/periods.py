@@ -21,11 +21,6 @@ def period_bounds(granularity: Granularity, day: date) -> tuple[date, date]:
     return date(day.year, 1, 1), date(day.year, 12, 31)
 
 
-def next_period_start(granularity: Granularity, start: date) -> date:
-    _, end = period_bounds(granularity, start)
-    return end + timedelta(days=1)
-
-
 def buckets(granularity: Granularity, start: date, end: date) -> list[tuple[date, date]]:
     """The periods covering [start, end], each clipped to that range."""
     result = []

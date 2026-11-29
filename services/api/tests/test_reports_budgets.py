@@ -372,3 +372,10 @@ def test_budget_crud_and_rules(client: TestClient, user_a: ApiUser, db_session: 
     assert len(listed) == 2
     assert client.delete(url, headers=user_a.headers).status_code == 204
     assert client.get(url, headers=user_a.headers).status_code == 404
+
+
+def test_budget_timestamps_come_from_the_app_clock(client: TestClient, user_a: ApiUser):
+    # The test clock is 18 Nov 2026, 12:00 in India = 06:30 UTC; the database's own
+    # clock (today's real time) must not be used for either timestamp.
+    created = create_budget(client, user_a, month="2026-11", amount="100.00").json()
+    assert created["created_at"] == created["updated_at"] == "2026-11-18T06:30:00Z"

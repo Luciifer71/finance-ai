@@ -24,8 +24,9 @@ Then:
   PR workflow in section 15 and the MERGE_POLICY in PROGRESS.md.
 
 Working rules:
-- Work autonomously. Do not ask me questions unless section 17 ("When to stop") applies. For
-  anything that needs me but does not block you, add it to HUMAN_TODO.md and keep going.
+- Work autonomously, but when something is unclear ask me first, in simple words with clear
+  options (see "Asking Krishay" in CLAUDE.md). For anything that needs me but does not block you,
+  add it to HUMAN_TODO.md and keep going.
 - Financial correctness, user isolation and privacy come before speed and before feature breadth.
 - Every money rule in section 6 gets tests with hand-calculated expected values.
 - Run the full check before every commit. Never weaken a check to make it pass.
@@ -46,7 +47,7 @@ docs/handoff/HUMAN_TODO.md, then the sections of docs/handoff/BACKEND_HANDOFF.md
 milestone. Check `git status` and `git log --oneline -10` on the current branch and any open PRs
 (`gh pr list`) to confirm the real state matches PROGRESS.md; if they differ, trust Git and fix
 PROGRESS.md. Then continue from the next unfinished task, following the same rules as before.
-Work autonomously until M13 is done or section 17 says to stop.
+Work autonomously until M13 is done; ask me first whenever something is unclear (CLAUDE.md).
 ```
 
 ## 3. If you finished something in HUMAN_TODO.md

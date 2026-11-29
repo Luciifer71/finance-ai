@@ -47,6 +47,7 @@ def create_budget(
     month: date,
     amount: Decimal,
     warn_at_percent: int,
+    now: datetime,
 ) -> Budget:
     _check_category(session, user_id, category_id)
     budget = Budget(
@@ -55,6 +56,8 @@ def create_budget(
         month=month,
         amount=amount,
         warn_at_percent=warn_at_percent,
+        created_at=now,
+        updated_at=now,
     )
     session.add(budget)
     try:

@@ -14,14 +14,6 @@ from app.core.errors import NotFoundError
 from app.models import Base
 
 
-def get_owned[T: Base](session: Session, model: type[T], row_id: UUID, user_id: UUID) -> T | None:
-    columns = cast(Any, model)
-    row: T | None = session.scalars(
-        select(model).where(columns.id == row_id, columns.user_id == user_id)
-    ).first()
-    return row
-
-
 def get_owned_or_404[T: Base](
     session: Session,
     model: type[T],
