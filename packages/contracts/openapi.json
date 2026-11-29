@@ -236,6 +236,123 @@
         "title": "AnchorOut",
         "type": "object"
       },
+      "AskIn": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "examples": [
+              "How much did I spend this month?"
+            ],
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskIn",
+        "type": "object"
+      },
+      "AskOut": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "description": "A sentence built from the numbers in `data`",
+            "title": "Answer",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "data": {
+            "additionalProperties": true,
+            "description": "The numbers behind the answer; money as strings",
+            "title": "Data",
+            "type": "object"
+          },
+          "decline_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_allowed",
+                  "mutation",
+                  "other_people",
+                  "two_questions",
+                  "needs_period",
+                  "needs_amount",
+                  "unsupported",
+                  "unparseable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Reason"
+          },
+          "declined": {
+            "title": "Declined",
+            "type": "boolean"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "enum": [
+                  "spending_summary",
+                  "category_breakdown",
+                  "compare_periods",
+                  "budget_status",
+                  "goal_status",
+                  "affordability",
+                  "forecast",
+                  "top_merchants",
+                  "find_transactions",
+                  "balance"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "suggestions": {
+            "description": "Questions to ask instead (when declined)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "intent",
+          "declined",
+          "decline_reason",
+          "data",
+          "citations",
+          "limitations",
+          "suggestions"
+        ],
+        "title": "AskOut",
+        "type": "object"
+      },
       "BalanceOut": {
         "additionalProperties": false,
         "properties": {
@@ -1063,6 +1180,30 @@
           }
         },
         "title": "CategoryUpdate",
+        "type": "object"
+      },
+      "CitationOut": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "description": "A REST path that returns the same numbers, or a transaction id",
+            "title": "Ref",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "endpoint",
+              "transaction"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ref"
+        ],
+        "title": "CitationOut",
         "type": "object"
       },
       "DataWindowOut": {
@@ -4766,6 +4907,63 @@
         "summary": "Read Reconciliation",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/api/v1/assistant/ask": {
+      "post": {
+        "description": "Answer one question about your own money. Never changes anything: the database\nitself refuses writes for the rest of this request.",
+        "operationId": "ask_api_v1_assistant_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Missing or invalid access token"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ask",
+        "tags": [
+          "assistant"
         ]
       }
     },

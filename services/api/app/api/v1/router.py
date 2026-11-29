@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from app.api.deps import get_current_user
 from app.api.v1 import (
     accounts,
+    assistant,
     budgets,
     categories,
     exports,
@@ -40,5 +41,6 @@ for module in (
     goals,
     scenarios,
     insights,
+    assistant,
 ):
     api_router.include_router(module.router)
