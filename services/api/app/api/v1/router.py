@@ -14,6 +14,7 @@ from app.api.v1 import (
     exports,
     goals,
     imports,
+    insights,
     jobs,
     me,
     refunds,
@@ -38,5 +39,6 @@ for module in (
     exports,
     goals,
     scenarios,
+    insights,
 ):
     api_router.include_router(module.router)

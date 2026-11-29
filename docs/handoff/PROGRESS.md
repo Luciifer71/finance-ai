@@ -7,7 +7,7 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M9 (M0-M8 done; code review cleanup done)
+- Current milestone: M10 (M0-M9 done)
 - Status: IN PROGRESS
 - Branch: `claude/hopeful-euler-ro7kla` (M0-M4 merged to main in PR #7; M5+ on the same branch)
 - Last updated: 2026-11-18
@@ -25,7 +25,7 @@ MERGE_POLICY: auto-after-green-ci
 | M6 | Reports and budgets | done | (next PR) | docs/learning/M6-reports-budgets.md |
 | M7 | Week-2 gate: export, restore, isolation, end-to-end | done | (next PR) | docs/learning/M7-export-restore-seed.md |
 | M8 | Goals, wishlist, projections, purchase scenario | done | (next PR) | docs/learning/M8-goals-scenarios.md |
-| M9 | Forecast and insights | todo | | |
+| M9 | Forecast and insights | done | (next PR) | docs/learning/M9-forecast-insights.md |
 | M10 | Assistant | todo | | |
 | M11 | Security, reliability, performance | todo | | |
 | M12 | Provider matrix and import diagnostics | todo | | |
@@ -36,6 +36,20 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-29 Krishay's answers for M9: (1) forecast range MAD uses up to the last 12 complete months'
+  net cash flow; (2) the unusual-spending rule checks expenses posted in the last 30 days; (3) 6+
+  complete months but MAD not below 25% of mean absolute net -> confidence `medium`; (4) each insight
+  cites up to its 10 largest transactions.
+- 2026-11-29 M9: Forecast eligibility: at least 60 days from the first transaction to today and at
+  least 2 complete months (same "complete month" rule as goal projections, shared code). Uses up to
+  the last 12 complete months; forecasts start next month (the current month is not forecast).
+  Seasonality factor is 1 when the 12-month mean is 0 or negative. Insights are computed on request
+  (no `detect_recurring` job: not needed, simpler). Recurring gap median is rounded half-up to whole
+  days; a payment is "due" when next_expected is today..today+14. Insight order: budget at risk,
+  unusual, recurring due, top categories.
+- 2026-11-29 Krishay's answer on commits: this cloud session's own signing is turned off for this repo
+  (its key is not on his GitHub account, so GitHub showed "Unverified"); commits are unsigned with
+  author name `Luciifer71` <krishayshah77@gmail.com>; merges done on GitHub are signed (Verified).
 - 2026-11-29: Krishay's decision: the four Karpathy working principles are now part of the project
   `CLAUDE.md`, and **when something is unclear, ask him first** (simple words, clear options, say if
   it affects money, privacy or security). Nothing is deleted without his approval. M9 paused until
@@ -211,6 +225,9 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-29 M9: `dev.py check` all 10 PASS; 441 tests (~43 s); coverage 97%; demo 30/30.
+  Hand-checked: 2-month forecast 23000 (20000..26000), confidence low/medium/high cases, unusual
+  threshold 150.00, Netflix late month -> next 2026-11-26, budget at risk 1500.00 projected.
 - 2026-11-29 cleanup: `dev.py check` all 10 steps PASS; 415 tests (9 removed with dead code, 1 added);
   coverage 97%; demo 30/30.
 - 2026-11-18 M8: `dev.py check` all 10 steps PASS; demo 30/30 (adds journey 8); 423 tests (~50 s);

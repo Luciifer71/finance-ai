@@ -153,3 +153,28 @@ def _merge_categories(
         for category_id in set(gross) | set(back)
     ]
     return sorted(rows, key=lambda r: (-r.net_spending, r.name))
+
+
+@dataclass(frozen=True)
+class ExpenseRow:
+    id: UUID
+    posted_on: date
+    amount: Decimal
+    category_id: UUID | None
+    description: str | None
+
+
+def expenses_between(session: Session, user_id: UUID, start: date, end: date) -> list[ExpenseRow]:
+    """Expenses with ``start <= posted_on <= end``, excluded rows left out, oldest first."""
+    rows = session.execute(
+        select(
+            Transaction.id,
+            Transaction.posted_on,
+            Transaction.amount,
+            Transaction.category_id,
+            Transaction.description,
+        )
+        .where(*_in_period(user_id, start, end), Transaction.transaction_type == "expense")
+        .order_by(Transaction.posted_on, Transaction.id)
+    ).all()
+    return [ExpenseRow(r.id, r.posted_on, r.amount, r.category_id, r.description) for r in rows]

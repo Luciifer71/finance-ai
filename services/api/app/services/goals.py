@@ -219,26 +219,38 @@ def events_for(session: Session, user_id: UUID, goal_id: UUID) -> list[GoalEvent
 # --- default monthly saving --------------------------------------------------------------------
 
 
-def complete_month_cash_flows(session: Session, user_id: UUID, today: date) -> list[Decimal]:
-    """Net cash flow of each complete calendar month the user has data for, oldest first.
+def first_transaction_date(session: Session, user_id: UUID) -> date | None:
+    first: date | None = session.scalar(
+        select(func.min(Transaction.posted_on)).where(Transaction.user_id == user_id)
+    )
+    return first
+
+
+def complete_months(session: Session, user_id: UUID, today: date) -> list[date]:
+    """First days of each complete calendar month the user has data for, oldest first.
 
     A month counts as complete when it ended before today's month and the user's
     data starts on or before its first day (a statement starting mid-month would
     understate that month).
     """
-    first = session.scalar(
-        select(func.min(Transaction.posted_on)).where(Transaction.user_id == user_id)
-    )
+    first = first_transaction_date(session, user_id)
     if first is None:
         return []
     month = first.replace(day=1) if first.day == 1 else _next_month(first.replace(day=1))
     current = today.replace(day=1)
-    flows = []
+    months = []
     while month < current:
-        start, end = period_bounds("month", month)
-        flows.append(report_repo.period_totals(session, user_id, start, end).net_cash_flow)
+        months.append(month)
         month = _next_month(month)
-    return flows
+    return months
+
+
+def complete_month_cash_flows(session: Session, user_id: UUID, today: date) -> list[Decimal]:
+    """Net cash flow of each complete month (see ``complete_months``), oldest first."""
+    return [
+        report_repo.period_totals(session, user_id, *period_bounds("month", month)).net_cash_flow
+        for month in complete_months(session, user_id, today)
+    ]
 
 
 def _next_month(first_day: date) -> date:
