@@ -7,10 +7,11 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M10 (M0-M9 done)
+- Current milestone: M11 (M0-M10 done)
 - Status: IN PROGRESS
-- Branch: `claude/hopeful-euler-ro7kla` (M0-M4 merged to main in PR #7; M5+ on the same branch)
-- Last updated: 2026-11-18
+- Branch: `claude/hopeful-euler-ro7kla`, restarted from main after PR #8 (M0-M4 merged in PR #7,
+  M5-M9 in PR #8)
+- Last updated: 2026-11-29
 
 ## Milestones
 | ID | Name | Status | PR | Learning note |
@@ -21,12 +22,12 @@ MERGE_POLICY: auto-after-green-ci
 | M2 | Accounts, categories, balances, transaction reads | done | #7 | docs/learning/M2-accounts-balances.md |
 | M3 | CSV import pipeline | done | #7 | docs/learning/M3-csv-import.md |
 | M4 | Ledger integrity | done | #7 | docs/learning/M4-ledger-integrity.md |
-| M5 | Jobs and categorization | done | (next PR) | docs/learning/M5-jobs-categorization.md |
-| M6 | Reports and budgets | done | (next PR) | docs/learning/M6-reports-budgets.md |
-| M7 | Week-2 gate: export, restore, isolation, end-to-end | done | (next PR) | docs/learning/M7-export-restore-seed.md |
-| M8 | Goals, wishlist, projections, purchase scenario | done | (next PR) | docs/learning/M8-goals-scenarios.md |
-| M9 | Forecast and insights | done | (next PR) | docs/learning/M9-forecast-insights.md |
-| M10 | Assistant | todo | | |
+| M5 | Jobs and categorization | done | #8 | docs/learning/M5-jobs-categorization.md |
+| M6 | Reports and budgets | done | #8 | docs/learning/M6-reports-budgets.md |
+| M7 | Week-2 gate: export, restore, isolation, end-to-end | done | #8 | docs/learning/M7-export-restore-seed.md |
+| M8 | Goals, wishlist, projections, purchase scenario | done | #8 | docs/learning/M8-goals-scenarios.md |
+| M9 | Forecast and insights | done | #8 | docs/learning/M9-forecast-insights.md |
+| M10 | Assistant | done | (next PR) | docs/learning/M10-assistant.md |
 | M11 | Security, reliability, performance | todo | | |
 | M12 | Provider matrix and import diagnostics | todo | | |
 | M13 | Release candidate and acceptance | todo | | |
@@ -36,6 +37,22 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-29 Krishay's answers for M10: (1) a question without a period is answered with "Which
+  period?" (no guess); (2) "Can I afford X?" without a named account adds bank, cash and wallet
+  balances (credit accounts left out), status estimated if any is; the balance answer shows the same
+  total; (3) two questions at once are declined with both as suggestions; (4) "show transactions"
+  lists the 20 newest, totals over all matches.
+- 2026-11-29 M10: no LLM (stretch S3 not started). The assistant request runs in a PostgreSQL
+  read-only transaction (`SET TRANSACTION READ ONLY`), on top of the row-count test. Budget status
+  and forecast without a period use the same defaults as their REST endpoints (current month, 3
+  months). Amount filters, "last N days", "45k"/"lakh" shorthand and day numbers are declined as
+  `unsupported`/`needs_amount` instead of being ignored. "How much did I spend at Swiggy?" (words left
+  after the known ones) becomes a transaction search with totals. Top merchants are expenses before
+  refunds (no REST endpoint; checked by hand). Category names match by full name or first word
+  ("food" -> Food & Dining), expense categories only; "cash flow" never matches "Cash withdrawal".
+  Other-people words include pronouns (her, his, their), so some harmless questions are declined:
+  conservative on purpose. Transaction repository filters moved into one `_conditions` helper so the
+  list and the new totals use identical filters.
 - 2026-11-29 Krishay's answers for M9: (1) forecast range MAD uses up to the last 12 complete months'
   net cash flow; (2) the unusual-spending rule checks expenses posted in the last 30 days; (3) 6+
   complete months but MAD not below 25% of mean absolute net -> confidence `medium`; (4) each insight
@@ -225,6 +242,12 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-29 M10: `dev.py check` all 10 PASS; 537 tests; coverage 96%; demo 30/30. 66-question
+  table (supported, ambiguous, mutation, other people, injection). Numbers equal /reports/summary,
+  /reports/categories, /budgets/status, /goals/{id}/projection, /scenarios/purchase,
+  /forecasts/cashflow, /transactions, /accounts/{id}/balance. Hand-checked: Nov vs Oct +5300.00
+  (Shopping +3000, Food +2000, Uncategorized +300); goal 90000 at 30000/month -> 2027-02-18.
+  Read-only proven: a write inside the request fails with "read-only transaction".
 - 2026-11-29 M9: `dev.py check` all 10 PASS; 441 tests (~43 s); coverage 97%; demo 30/30.
   Hand-checked: 2-month forecast 23000 (20000..26000), confidence low/medium/high cases, unusual
   threshold 150.00, Netflix late month -> next 2026-11-26, budget at risk 1500.00 projected.
