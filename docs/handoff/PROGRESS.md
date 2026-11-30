@@ -7,10 +7,10 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M12 (M0-M11 done)
+- Current milestone: M13 (M0-M12 done; second bank profile blocked)
 - Status: IN PROGRESS
 - Branch: `claude/hopeful-euler-ro7kla`, restarted from main after each merge (M0-M4 PR #7,
-  M5-M9 PR #8, M10 PR #9); Krishay pushes a `feat/m<N>-...` copy and the PR comes from it
+  M5-M9 PR #8, M10 PR #9, M11 PR #10); Krishay pushes a `feat/m<N>-...` copy and the PR comes from it
 - Last updated: 2026-11-30
 
 ## Milestones
@@ -28,8 +28,8 @@ MERGE_POLICY: auto-after-green-ci
 | M8 | Goals, wishlist, projections, purchase scenario | done | #8 | docs/learning/M8-goals-scenarios.md |
 | M9 | Forecast and insights | done | #8 | docs/learning/M9-forecast-insights.md |
 | M10 | Assistant | done | #9 | docs/learning/M10-assistant.md |
-| M11 | Security, reliability, performance | done | (next PR) | docs/learning/M11-security-performance.md |
-| M12 | Provider matrix and import diagnostics | todo | | |
+| M11 | Security, reliability, performance | done | #10 | docs/learning/M11-security-performance.md |
+| M12 | Provider matrix and import diagnostics | done (2nd profile blocked) | (next PR) | docs/learning/M12-providers-diagnostics.md |
 | M13 | Release candidate and acceptance | todo | | |
 
 ## Current task checklist
@@ -37,6 +37,19 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-30 Krishay's answer for M12: `POST /imports/detect` has its own limit, 30 per hour per
+  user (`RATE_LIMIT_DETECT_PER_HOUR`), separate from the 10 imports per hour.
+- 2026-11-30 M12: detect reads only the first 30 CSV lines, saves nothing, writes no audit row
+  (nothing is imported). Suggestion = the fitting profile with the most matched columns; a verified
+  profile wins a tie. Row messages now quote the offending cell (the user's own file; never logged)
+  and show date examples in the profile's own formats; `how_to_fix` is a plain response field filled
+  from `ROW_HELP` (no computed property, to avoid a `type: ignore`). Second bank profile: **blocked**,
+  no redacted real sample yet (HUMAN_TODO).
+- 2026-11-30 M12 provider research: this session's Default environment blocked every bank and
+  app site. Krishay approved a personal environment `finance-ai` (exact hosts only) and then the new
+  `.bank.in` addresses. Verified from official pages: HDFC, Kotak, Google Pay, Paytm; ICICI path and
+  Bank of Baroda feature only. Unverified: SBI (site unreachable), PhonePe (help page unreachable),
+  BHIM (no export described). RBI AA directions quoted for context; AA is out of scope.
 - 2026-11-30 Krishay's answers for M11: (1) 5 failed sign-ins from one address within 15 minutes
   write one `access_audit` row (`auth_failed_repeatedly`, user_id null) with an HMAC of the address,
   never the address; (2) `X-Forwarded-For` ignored unless `TRUST_PROXY_HEADERS=true` (for hosting
@@ -264,6 +277,10 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-30 M12: `dev.py check` all 10 PASS; 567 tests; coverage 95%; demo 30/30. Detect checked
+  by hand on fixtures (clean file -> generic, header line 1; preamble -> header line 7; simple
+  spreadsheet -> simple_v1; unknown layout -> none, missing columns listed). Provider pages read
+  2026-11-30 (URLs in docs/provider-matrix.md).
 - 2026-11-30 M11: `dev.py check` all 10 PASS; 556 tests; coverage 95%; demo 30/30; the
   session-wide log check passes (and fails a deliberate email leak: verified by hand).
   `dev.py perf` (one user, 50,000 transactions, median of 5, this cloud container): transactions

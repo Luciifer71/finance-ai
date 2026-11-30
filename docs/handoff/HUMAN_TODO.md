@@ -28,6 +28,16 @@ Krishay: tick items as you finish them and tell Claude Code in your next prompt.
 
 ## Added by Claude Code
 (Claude Code appends new items here with the date and the reason.)
+- [ ] 2026-11-30: **Second bank format (M12) is blocked** until you send one redacted real CSV
+      (first item in "Before or during the build"). Tip: HDFC's "Delimited" and Kotak's yearly CSV
+      are the most likely to work (see `docs/provider-matrix.md`). Use `POST /api/v1/imports/detect`
+      first: it shows which columns match.
+- [ ] 2026-11-30: **Fill the gaps in `docs/provider-matrix.md`** if you use SBI, PhonePe or BHIM:
+      their official pages could not be read from the cloud. Check in the app or website which
+      download formats you see and tell Claude Code (no screenshots with account details).
+- [ ] 2026-11-30: You now have a personal cloud environment **"finance-ai"** that allows only the
+      official bank/app/RBI help sites (for the provider research). Use it for this project's cloud
+      sessions; your Default environment is unchanged.
 - [ ] 2026-11-30: **When you host the API behind a proxy** (most hosts have one), set
       `TRUST_PROXY_HEADERS=true` there, and only there. Without it every user shares the proxy's
       address for the "before sign-in" limit. Never turn it on without a proxy: then the header can
