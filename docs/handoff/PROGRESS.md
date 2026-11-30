@@ -7,10 +7,11 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M13 (M0-M12 done; second bank profile blocked)
-- Status: IN PROGRESS
+- Current milestone: none left: M0-M13 done (second bank profile blocked on a sample); release
+  candidate waiting for Krishay's review and tag
+- Status: RELEASE CANDIDATE
 - Branch: `claude/hopeful-euler-ro7kla`, restarted from main after each merge (M0-M4 PR #7,
-  M5-M9 PR #8, M10 PR #9, M11 PR #10); Krishay pushes a `feat/m<N>-...` copy and the PR comes from it
+  M5-M9 PR #8, M10 PR #9, M11 PR #10, M12 PR #11); Krishay pushes a `feat/m<N>-...` copy and the PR comes from it
 - Last updated: 2026-11-30
 
 ## Milestones
@@ -29,14 +30,18 @@ MERGE_POLICY: auto-after-green-ci
 | M9 | Forecast and insights | done | #8 | docs/learning/M9-forecast-insights.md |
 | M10 | Assistant | done | #9 | docs/learning/M10-assistant.md |
 | M11 | Security, reliability, performance | done | #10 | docs/learning/M11-security-performance.md |
-| M12 | Provider matrix and import diagnostics | done (2nd profile blocked) | (next PR) | docs/learning/M12-providers-diagnostics.md |
-| M13 | Release candidate and acceptance | todo | | |
+| M12 | Provider matrix and import diagnostics | done (2nd profile blocked) | #11 | docs/learning/M12-providers-diagnostics.md |
+| M13 | Release candidate and acceptance | done | (next PR) | docs/learning/M13-release-candidate.md |
 
 ## Current task checklist
 (Write the current milestone's task list here as you plan it; tick items as they finish.)
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-30 M13: the demo runs with a fixed "today" (18 Nov 2026, like the tests) so journeys 9-10
+  (forecast, insights) have stable hand-calculated answers; it previously used the real clock. The
+  export check compares the manifest's transaction count with the transaction list instead of a
+  hard-coded number. No release tag created (handoff rule); listed in HUMAN_TODO.
 - 2026-11-30 Krishay's answer for M12: `POST /imports/detect` has its own limit, 30 per hour per
   user (`RATE_LIMIT_DETECT_PER_HOUR`), separate from the 10 imports per hour.
 - 2026-11-30 M12: detect reads only the first 30 CSV lines, saves nothing, writes no audit row
@@ -277,6 +282,10 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-30 M13: `dev.py check` all 10 PASS; 577 tests; coverage 95%; demo 38/38 (journeys 1-12 +
+  user B). Invariants by hand: refund 1000-400 = net 600, income 0; transfer 5000 -> all totals 0,
+  balances -5000/+5000; ATM 2000 -> cash 2000, spending 0; re-import 12 lines -> 0 added; 00:30 IST
+  1 Nov -> November; 0.10+0.20+0.30 = 0.60 exactly; no balance column -> 30000.00 estimated.
 - 2026-11-30 M12: `dev.py check` all 10 PASS; 567 tests; coverage 95%; demo 30/30. Detect checked
   by hand on fixtures (clean file -> generic, header line 1; preamble -> header line 7; simple
   spreadsheet -> simple_v1; unknown layout -> none, missing columns listed). Provider pages read

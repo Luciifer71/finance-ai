@@ -42,7 +42,8 @@ On Linux/macOS use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`.
 first and every connection hangs for about two minutes because Docker listens on IPv4 only.
 
 `scripts/dev.py` commands: `up`, `createdb-test`, `migrate`, `check`, `migration-roundtrip`, `serve`,
-`worker`, `seed`, `token <email>`, `export-openapi`, `backup`, `restore <file> --yes`, `demo`.
+`worker`, `seed`, `token <email>`, `export-openapi`, `backup`, `restore <file> --yes`, `demo`,
+`perf`.
 Run `python scripts/dev.py --help` for details.
 
 ## Start mobile on Windows
@@ -58,8 +59,14 @@ campus Mac access; do not assume EAS physical-device deployment is free.
 Do not commit `.env` files, statements, receipts, bank identifiers, credentials, tokens, or user
 data. All test fixtures are synthetic. Gitleaks scans the full history on every push.
 
+## Backend status: v0.1 release candidate
+All 12 user journeys work through the API (`scripts/dev.py demo`: 38/38 checks). See
+`docs/release-notes-v0.1.md` for what is in it and its known limitations.
+
 ## Where to read next
 - `CLAUDE.md` and `docs/handoff/BACKEND_HANDOFF.md`: the plan and the rules
 - `docs/handoff/PROGRESS.md`: what is done
 - `docs/learning/`: one plain-English note per backend milestone
 - `packages/contracts/README.md`: how the mobile app talks to the API
+- `docs/runbook.md`: set up, back up, restore, rotate keys, handle incidents
+- `docs/threat-model.md` and `docs/provider-matrix.md`: security and bank export research
