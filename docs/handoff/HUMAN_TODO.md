@@ -28,6 +28,12 @@ Krishay: tick items as you finish them and tell Claude Code in your next prompt.
 
 ## Added by Claude Code
 (Claude Code appends new items here with the date and the reason.)
+- [ ] 2026-11-30: **When you host the API behind a proxy** (most hosts have one), set
+      `TRUST_PROXY_HEADERS=true` there, and only there. Without it every user shares the proxy's
+      address for the "before sign-in" limit. Never turn it on without a proxy: then the header can
+      be faked.
+- [ ] 2026-11-30: **Keep `backups/` on an encrypted disk** (BitLocker on Windows). The dump files
+      are a full, unencrypted copy of the database. See `docs/threat-model.md`, accepted risks.
 - [ ] 2026-11-29: **Send one redacted real bank statement CSV** (see "Before or during the build"
       above). Until then the `generic_indian_bank_v1` profile is labelled "not yet verified", and a
       second bank format (M12) stays blocked.
