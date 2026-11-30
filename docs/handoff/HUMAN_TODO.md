@@ -28,6 +28,13 @@ Krishay: tick items as you finish them and tell Claude Code in your next prompt.
 
 ## Added by Claude Code
 (Claude Code appends new items here with the date and the reason.)
+- [ ] 2026-11-30: **Review, then tag `v0.1-private-beta`** (Claude Code does not create tags).
+      Before tagging: (1) read `docs/release-notes-v0.1.md` and `docs/runbook.md`; (2) on your laptop
+      run `scripts\dev.py check` and `scripts\dev.py demo` (expect 10 PASS and 38/38);
+      (3) protect `main` (item above) if not done. Then:
+      `git switch main; git pull; git tag -a v0.1-private-beta -m "v0.1 private beta"; git push origin v0.1-private-beta`.
+      Still open after the tag (not blockers for a private beta): Supabase project, hosting, a
+      redacted real statement for the generic profile and a second bank format.
 - [ ] 2026-11-30: **Second bank format (M12) is blocked** until you send one redacted real CSV
       (first item in "Before or during the build"). Tip: HDFC's "Delimited" and Kotak's yearly CSV
       are the most likely to work (see `docs/provider-matrix.md`). Use `POST /api/v1/imports/detect`
