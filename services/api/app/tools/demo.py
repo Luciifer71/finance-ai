@@ -73,6 +73,18 @@ class Demo:
         )
 
 
+def tool_settings(database_url: str) -> Settings:
+    """Settings for the demo and perf tools. auth_mode is explicit so a developer's .env
+    (AUTH_MODE=dev) cannot change them: they verify tokens with their own key."""
+    return Settings(
+        app_env="test",
+        auth_mode="jwks",
+        database_url=database_url,
+        rate_limit_enabled=False,
+        log_level="WARNING",
+    )
+
+
 def _expect(demo: Demo, step: str, got: Any, expected: Any) -> bool:
     return demo.check(step, got == expected, "" if got == expected else f"got {got!r}")
 
@@ -405,9 +417,7 @@ def main() -> int:
         return 2
     with tempfile.TemporaryDirectory() as keys:
         key = load_or_create_dev_key(Path(keys))
-        settings = Settings(
-            app_env="test", database_url=database_url, rate_limit_enabled=False, log_level="WARNING"
-        )
+        settings = tool_settings(database_url)
         verifier = TokenVerifier(
             StaticKeyProvider({key_id_for(key.public_key()): (key.public_key(), "ES256")}),
             issuer="finance-ai-demo",
