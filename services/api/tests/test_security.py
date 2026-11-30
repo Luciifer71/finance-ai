@@ -255,3 +255,22 @@ def test_the_log_check_sees_every_request_and_would_catch_a_leak(client: TestCli
         assert any(p.search(line) for p in FORBIDDEN_IN_LOGS.values()), line
     # what the redaction filter writes instead is accepted
     assert not any(p.search(redact_text(f"Bearer {jwt}")) for p in FORBIDDEN_IN_LOGS.values())
+
+
+def test_detect_has_its_own_limit_separate_from_imports(
+    client, user_a: ApiUser, settings, fake_time
+):
+    """Krishay's choice: "which format is this file?" has its own hourly limit (30 by default)."""
+    assert settings.rate_limit_detect_per_hour == 30
+    # this module's general limit is 6 a minute; lift it so only the detect limit applies
+    client.app.state.rate_limiter.limits["general"] = Limit(1000, 60)
+    fake_time.now += 60  # refills the general bucket at the new rate (detect: +0.5 token)
+    csv = {"file": ("x.csv", b"date,description,amount\n2026-11-05,Chai,-20\n", "text/csv")}
+    for _ in range(30):
+        assert (
+            client.post("/api/v1/imports/detect", files=csv, headers=user_a.headers).status_code
+            == 200
+        )
+    assert (
+        client.post("/api/v1/imports/detect", files=csv, headers=user_a.headers).status_code == 429
+    )

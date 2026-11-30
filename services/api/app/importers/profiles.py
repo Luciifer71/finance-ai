@@ -35,8 +35,8 @@ class ImportProfile:
         default=("statement summary", "total", "***", "end of statement")
     )
 
-    def match_header(self, cells: list[str]) -> dict[str, int] | None:
-        """Column index for each field if ``cells`` is this profile's header row."""
+    def matched_columns(self, cells: list[str]) -> dict[str, int]:
+        """Column index for each of this profile's fields found in ``cells`` (may be partial)."""
         normalized = [normalize_header(c) for c in cells]
         found: dict[str, int] = {}
         for name, aliases in self.columns.items():
@@ -45,6 +45,11 @@ class ImportProfile:
                 if key in normalized:
                     found[name] = normalized.index(key)
                     break
+        return found
+
+    def match_header(self, cells: list[str]) -> dict[str, int] | None:
+        """Column index for each field if ``cells`` is this profile's header row."""
+        found = self.matched_columns(cells)
         if all(name in found for name in self.required):
             return found
         return None

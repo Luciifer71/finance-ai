@@ -11,9 +11,13 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.dependencies import get_app_settings, get_clock
 from app.core.errors import ProblemError
+from app.importers.detect import ROW_HELP, detect
+from app.importers.parser import ImportFileError
 from app.importers.profiles import PROFILES
-from app.models import TransactionImport
+from app.models import ImportRow, TransactionImport
 from app.schemas.imports import (
+    DetectCandidateOut,
+    DetectOut,
     ImportList,
     ImportOut,
     ImportProfileList,
@@ -47,6 +51,12 @@ def list_profiles() -> ImportProfileList:
     )
 
 
+def row_out(row: ImportRow) -> ImportRowOut:
+    out = ImportRowOut.model_validate(row)
+    out.how_to_fix = ROW_HELP.get(row.error_code or "")
+    return out
+
+
 def import_out(
     session: DbSession,
     record: TransactionImport,
@@ -68,7 +78,7 @@ def import_out(
         closing_balance=record.closing_balance,
         closing_balance_on=record.closing_balance_on,
         warnings=[ImportWarning.model_validate(w) for w in record.warnings],
-        rows=[ImportRowOut.model_validate(r) for r in rows],
+        rows=[row_out(r) for r in rows],
         categorize_job_id=service.categorize_job_id(session, record.id),
     )
 
@@ -105,6 +115,56 @@ def upload_statement(
         max_rows=settings.max_import_rows,
     )
     return import_out(session, record)
+
+
+@router.post(
+    "/imports/detect",
+    response_model=DetectOut,
+    dependencies=[Depends(limit_per_user("detect"))],
+)
+def detect_profile(
+    settings: SettingsDep,
+    file: Annotated[UploadFile, File(description="The statement .csv file to check")],
+) -> DetectOut:
+    """Which profile fits this file, and which columns matched. Reads only the first 30 lines
+    and saves nothing."""
+    data = file.file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise ProblemError(
+            413,
+            "import.file_too_large",
+            "File too large",
+            f"The file is larger than {settings.max_upload_bytes // (1024 * 1024)} MB.",
+        )
+    try:
+        result = detect(data)
+    except ImportFileError as exc:
+        raise ProblemError(exc.status, exc.code, "File not readable", exc.message) from None
+    if result.best is not None:
+        message = f"This file looks like '{result.best.label}'."
+        if not result.best.verified:
+            message += f" That profile is {result.best.verification_note}: check the preview."
+    else:
+        message = (
+            "No profile fits this file. The closest one is listed first with the columns it is "
+            "missing; rename those columns in the file, or ask for a new profile."
+        )
+    return DetectOut(
+        suggested_profile_id=result.best.id if result.best else None,
+        message=message,
+        candidates=[
+            DetectCandidateOut(
+                profile_id=c.profile.id,
+                label=c.profile.label,
+                verified=c.profile.verified,
+                fits=c.fits,
+                header_row_number=c.header_row_number,
+                matched_columns=c.matched,
+                missing_columns=[c.profile.columns[name][0] for name in c.missing_required],
+            )
+            for c in result.candidates
+        ],
+    )
 
 
 @router.get("/imports", response_model=ImportList)

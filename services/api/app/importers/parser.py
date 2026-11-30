@@ -124,15 +124,23 @@ def _read_csv(text: str) -> list[tuple[int, list[str]]]:
 def _find_header(
     records: list[tuple[int, list[str]]], profile: ImportProfile
 ) -> tuple[int, dict[str, int]]:
+    best: dict[str, int] = {}
     for index, (_line, cells) in enumerate(records[:HEADER_SEARCH_LINES]):
         mapping = profile.match_header(cells)
         if mapping is not None:
             return index, mapping
+        found = profile.matched_columns(cells)
+        if len(found) > len(best):
+            best = found
+    missing = ", ".join(
+        f"'{profile.columns[name][0]}'" for name in profile.required if name not in best
+    )
     raise ImportFileError(
         422,
         "import.no_header",
-        f"No header row for '{profile.label}' was found in the first "
-        f"{HEADER_SEARCH_LINES} lines. Check the profile, or that the file is a statement.",
+        f"No header row for '{profile.label}' was found in the first {HEADER_SEARCH_LINES} "
+        f"lines (missing columns: {missing}). Try 'Detect format', or check the file is a "
+        "statement.",
     )
 
 
@@ -176,6 +184,17 @@ def _amount_or_none(text: str) -> Decimal | None:
     return None if amount == 0 else amount
 
 
+def _shown(text: str) -> str:
+    """A cell value quoted in a row message (the user's own file), kept short."""
+    text = " ".join(text.split())
+    return f"'{text[:40]}...'" if len(text) > 40 else f"'{text}'"
+
+
+def _date_examples(formats: tuple[str, ...]) -> str:
+    sample = date(2026, 11, 5)
+    return " or ".join(dict.fromkeys(sample.strftime(f) for f in formats[:3]))
+
+
 def _invalid(row: ParsedRow, code: str, message: str) -> ParsedRow:
     row.status, row.error_code, row.error_message = "invalid", code, message
     return row
@@ -198,10 +217,17 @@ def _parse_amount(
                 debit = -signed if signed < 0 else None
                 credit = signed if signed > 0 else None
     except MoneyFormatError:
+        if profile.amount_mode == "split":
+            found = (
+                f"withdrawal {_shown(_cell(cells, mapping, 'debit'))}, "
+                f"deposit {_shown(_cell(cells, mapping, 'credit'))}"
+            )
+        else:
+            found = _shown(_cell(cells, mapping, "amount"))
         return _invalid(
             row,
             "import.row.bad_amount",
-            "The amount is not a number with at most 2 decimals.",
+            f"The amount is not a number with at most 2 decimals (found {found}).",
         )
     if (debit is not None and debit < 0) or (credit is not None and credit < 0):
         return _invalid(
@@ -232,13 +258,15 @@ def _parse_row(
     # Banks print "0000000000" when there is no cheque/reference number.
     row.reference = reference[:MAX_REFERENCE] if reference and reference.strip("0") else None
 
-    posted_on = _parse_date(_cell(cells, mapping, "date"), profile.date_formats)
+    date_text = _cell(cells, mapping, "date")
+    posted_on = _parse_date(date_text, profile.date_formats)
     if posted_on is None:
         return (
             _invalid(
                 row,
                 "import.row.bad_date",
-                "The date could not be read (expected a date like 05/11/2026).",
+                f"The date {_shown(date_text) if date_text else '(empty)'} could not be read "
+                f"(expected a date like {_date_examples(profile.date_formats)}).",
             ),
             None,
         )
