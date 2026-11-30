@@ -29,7 +29,6 @@ from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from app.core.clock import SystemClock
-from app.core.config import Settings
 from app.core.security import (
     StaticKeyProvider,
     TokenVerifier,
@@ -39,6 +38,7 @@ from app.core.security import (
     mint_token,
 )
 from app.models import Category, Transaction
+from app.tools.demo import tool_settings
 
 LEDGER_ROWS = 50_000
 IMPORT_ROWS = 5_000
@@ -184,9 +184,7 @@ def main() -> int:
         return 2
     with tempfile.TemporaryDirectory() as keys:
         key = load_or_create_dev_key(Path(keys))
-        settings = Settings(
-            app_env="test", database_url=database_url, rate_limit_enabled=False, log_level="WARNING"
-        )
+        settings = tool_settings(database_url)
         verifier = TokenVerifier(
             StaticKeyProvider({key_id_for(key.public_key()): (key.public_key(), "ES256")}),
             issuer="finance-ai-perf",

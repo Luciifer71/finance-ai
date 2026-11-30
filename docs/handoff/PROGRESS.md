@@ -31,7 +31,7 @@ MERGE_POLICY: auto-after-green-ci
 | M10 | Assistant | done | #9 | docs/learning/M10-assistant.md |
 | M11 | Security, reliability, performance | done | #10 | docs/learning/M11-security-performance.md |
 | M12 | Provider matrix and import diagnostics | done (2nd profile blocked) | #11 | docs/learning/M12-providers-diagnostics.md |
-| M13 | Release candidate and acceptance | done | (next PR) | docs/learning/M13-release-candidate.md |
+| M13 | Release candidate and acceptance | done | #12 | docs/learning/M13-release-candidate.md |
 
 ## Current task checklist
 (Write the current milestone's task list here as you plan it; tick items as they finish.)
@@ -282,6 +282,10 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-30 after v0.1 tag: on Krishay's laptop `dev.py demo` (and `perf`) crashed because his `.env`
+  has AUTH_MODE=dev. Both tools now build settings with an explicit `auth_mode` (`tool_settings`,
+  regression test). `AUTH_MODE=dev dev.py check`: all 10 PASS, 578 tests, demo 38/38. The tag
+  `v0.1-private-beta` was pushed by Krishay before this fix; the fix only affects developer tools.
 - 2026-11-30 M13: `dev.py check` all 10 PASS; 577 tests; coverage 95%; demo 38/38 (journeys 1-12 +
   user B). Invariants by hand: refund 1000-400 = net 600, income 0; transfer 5000 -> all totals 0,
   balances -5000/+5000; ATM 2000 -> cash 2000, spending 0; re-import 12 lines -> 0 added; 00:30 IST
