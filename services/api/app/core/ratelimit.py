@@ -36,6 +36,7 @@ def limits_from(settings: Settings) -> dict[str, Limit]:
         "imports": Limit(settings.rate_limit_imports_per_hour, 3600),
         "exports": Limit(settings.rate_limit_exports_per_hour, 3600),
         "assistant": Limit(settings.rate_limit_assistant_per_hour, 3600),
+        "detect": Limit(settings.rate_limit_detect_per_hour, 3600),
         "public": Limit(settings.rate_limit_public_per_minute, 60),
     }
 

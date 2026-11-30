@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     rate_limit_imports_per_hour: int = 10
     rate_limit_exports_per_hour: int = 5
     rate_limit_assistant_per_hour: int = 30
+    rate_limit_detect_per_hour: int = 30  # "which format is this file?" (Krishay: own limit)
     rate_limit_public_per_minute: int = 60
     # Repeated failed sign-ins from one address -> one access_audit row (Krishay: 5 in 15 min).
     auth_failure_threshold: int = 5

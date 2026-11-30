@@ -2,6 +2,8 @@ from datetime import date
 from typing import Literal
 from uuid import UUID
 
+from pydantic import Field
+
 from app.schemas.common import ApiModel, MoneyOut, UtcDatetime
 
 ImportStatus = Literal["pending", "previewed", "processing", "completed", "failed", "cancelled"]
@@ -45,6 +47,9 @@ class ImportRowOut(ApiModel):
     closing_balance: MoneyOut | None
     error_code: str | None
     error_message: str | None
+    how_to_fix: str | None = Field(
+        default=None, description="What you can do about this row's problem, if it has one"
+    )
 
 
 class ImportSummary(ApiModel):
@@ -77,3 +82,19 @@ class ImportOut(ImportSummary):
 
 class ImportList(ApiModel):
     items: list[ImportSummary]
+
+
+class DetectCandidateOut(ApiModel):
+    profile_id: str
+    label: str
+    verified: bool
+    fits: bool = Field(description="All the profile's required columns were found")
+    header_row_number: int | None
+    matched_columns: dict[str, str] = Field(description="Profile field -> header text in the file")
+    missing_columns: list[str] = Field(description="Required fields not found")
+
+
+class DetectOut(ApiModel):
+    suggested_profile_id: str | None
+    message: str
+    candidates: list[DetectCandidateOut]

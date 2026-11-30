@@ -435,6 +435,21 @@
         "title": "BalanceOut",
         "type": "object"
       },
+      "Body_detect_profile_api_v1_imports_detect_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The statement .csv file to check",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_detect_profile_api_v1_imports_detect_post",
+        "type": "object"
+      },
       "Body_upload_statement_api_v1_imports_post": {
         "properties": {
           "account_id": {
@@ -1226,6 +1241,100 @@
           "complete_months"
         ],
         "title": "DataWindowOut",
+        "type": "object"
+      },
+      "DetectCandidateOut": {
+        "additionalProperties": false,
+        "properties": {
+          "fits": {
+            "description": "All the profile's required columns were found",
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "header_row_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row Number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "matched_columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Profile field -> header text in the file",
+            "title": "Matched Columns",
+            "type": "object"
+          },
+          "missing_columns": {
+            "description": "Required fields not found",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Columns",
+            "type": "array"
+          },
+          "profile_id": {
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "profile_id",
+          "label",
+          "verified",
+          "fits",
+          "header_row_number",
+          "matched_columns",
+          "missing_columns"
+        ],
+        "title": "DetectCandidateOut",
+        "type": "object"
+      },
+      "DetectOut": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/DetectCandidateOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "suggested_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Profile Id"
+          }
+        },
+        "required": [
+          "suggested_profile_id",
+          "message",
+          "candidates"
+        ],
+        "title": "DetectOut",
         "type": "object"
       },
       "ForecastMonthOut": {
@@ -2586,6 +2695,18 @@
               }
             ],
             "title": "Error Message"
+          },
+          "how_to_fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What you can do about this row's problem, if it has one",
+            "title": "How To Fix"
           },
           "posted_on": {
             "anyOf": [
@@ -6120,6 +6241,63 @@
           }
         ],
         "summary": "Upload Statement",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/detect": {
+      "post": {
+        "description": "Which profile fits this file, and which columns matched. Reads only the first 30 lines\nand saves nothing.",
+        "operationId": "detect_profile_api_v1_imports_detect_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_detect_profile_api_v1_imports_detect_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Missing or invalid access token"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detect Profile",
         "tags": [
           "imports"
         ]
