@@ -39,5 +39,5 @@ def test_every_demo_step_passes(
 
     failed = [(step, detail) for step, ok, detail in results if not ok]
     assert failed == []
-    assert len(results) == 30
-    assert "30/30 checks passed" in capsys.readouterr().out
+    assert len(results) == 38  # journeys 1-12 plus the user B checks
+    assert "38/38 checks passed" in capsys.readouterr().out

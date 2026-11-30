@@ -3,23 +3,30 @@
     python scripts/dev.py demo
 
 ``dev.py`` creates a scratch database, migrates it, runs this module against it
-(``DEMO_DATABASE_URL``) and drops it afterwards. Each step compares the API's
-answer with a value worked out by hand from the synthetic statements in
-``tests/fixtures/statements`` and prints a PASS/FAIL table. Exit code 1 if any
+(``DEMO_DATABASE_URL``) and drops it afterwards. It walks journeys 1-12 for user A
+(sign-in, accounts, import, balances, reports, edits, budgets, goals, forecast,
+insights, assistant, export) and checks that user B sees none of it. Each step compares
+the API's answer with a value worked out by hand from the synthetic statements in
+``tests/fixtures/statements`` and prints a PASS/FAIL table. "Today" is fixed at
+18 Nov 2026 so the answers never change. Exit code 1 if any
 step fails. Nothing is written to your dev database.
 """
 
+import io
+import json
 import os
 import sys
 import tempfile
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 
-from app.core.clock import SystemClock
+from app.core.clock import FixedClock
 from app.core.config import API_ROOT, Settings
 from app.core.security import (
     StaticKeyProvider,
@@ -32,6 +39,7 @@ from app.core.security import (
 from app.jobs.handlers import HANDLERS
 from app.jobs.runner import process_available, session_scope_from
 
+DEMO_TODAY = date(2026, 11, 18)  # a Wednesday, after the synthetic statements end
 FIXTURES = API_ROOT / "tests" / "fixtures" / "statements"
 
 
@@ -52,6 +60,9 @@ class Demo:
         response = self.client.request(method, url, headers=headers, **kw)
         body = response.json() if response.content else None
         return response.status_code, body
+
+    def headers(self, user: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.token_for(user)}"}
 
     def upload(self, account: str, name: str, profile: str = "generic_indian_bank_v1") -> Any:
         return self.call(
@@ -288,6 +299,67 @@ def run_demo(demo: Demo) -> list[tuple[str, bool, str]]:
         ("15000.00", 2),
     )
 
+    # Journey 9: forecast. Only October is a complete month and the data starts on 1 Oct, so
+    # it must say "insufficient history" and what is missing, not invent numbers.
+    status, forecast = d.call("GET", "/api/v1/forecasts/cashflow?months=3")
+    _expect(
+        d,
+        "9  forecast: insufficient history (48 of 60 days)",
+        (forecast["status"], forecast["missing"]["days_of_history"], forecast["forecast"]),
+        ("insufficient_history", 48, []),
+    )
+
+    # Journey 10: insights explain themselves and cite transactions
+    status, insights = d.call("GET", "/api/v1/insights")
+    kinds = [i["type"] for i in insights["items"]]
+    # Food: 520.00 spent by day 18 -> 520 / 18 x 30 = 866.67 > 400 (at risk); all spending:
+    # 2706.50 / 18 x 30 = 4510.83 < 5000 (not at risk). Too little history for "unusual" and
+    # "recurring". So: one budget at risk, then this month's top categories.
+    _expect(
+        d,
+        "10 insights: Food budget at risk, top categories",
+        kinds,
+        ["budget_at_risk", "top_categories"],
+    )
+    risk = insights["items"][0]
+    _expect(
+        d,
+        "10 the at-risk insight explains and cites",
+        ("Food & Dining" in risk["title"], bool(risk["source_transaction_ids"])),
+        (True, True),
+    )
+
+    # Journey 11: the read-only assistant answers from real records, with citations
+    status, answer = d.call(
+        "POST", "/api/v1/assistant/ask", json={"question": "How much did I spend in October?"}
+    )
+    _expect(
+        d,
+        "11 assistant: October spending = report",
+        (answer["intent"], answer["data"]["totals"]["net_spending"]),
+        ("spending_summary", "30998.45"),
+    )
+    status, refused = d.call(
+        "POST", "/api/v1/assistant/ask", json={"question": "Delete all my transactions"}
+    )
+    _expect(
+        d,
+        "11 assistant refuses to change data",
+        (refused["declined"], refused["decline_reason"]),
+        (True, "mutation"),
+    )
+
+    # Journey 12: export everything (the zip's manifest counts every transaction)
+    response = d.client.get("/api/v1/export", headers=d.headers("a"))
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(response.content)).read("manifest.json"))
+    status, everything = d.call("GET", "/api/v1/transactions?limit=200&include_excluded=true")
+    _expect(
+        d,
+        "12 export: every transaction in the zip",
+        (response.status_code, manifest["files"]["transactions.csv"]["rows"]),
+        (200, len(everything["items"])),
+    )
+
     # Privacy: user B sees none of A's data
     status, b_accounts = d.call("GET", "/api/v1/accounts", user="b")
     _expect(d, "1  user B sees no accounts", b_accounts["items"], [])
@@ -297,6 +369,20 @@ def run_demo(demo: Demo) -> list[tuple[str, bool, str]]:
     _expect(d, "1  user B sees no transactions", b_tx["items"], [])
     status, b_goals = d.call("GET", "/api/v1/goals", user="b")
     _expect(d, "1  user B sees no goals", b_goals["items"], [])
+    status, b_answer = d.call(
+        "POST", "/api/v1/assistant/ask", json={"question": "What is my balance?"}, user="b"
+    )
+    _expect(
+        d, "1  user B's assistant sees no accounts", b_answer["answer"], "You have no accounts yet."
+    )
+    response = d.client.get("/api/v1/export", headers=d.headers("b"))
+    b_manifest = json.loads(zipfile.ZipFile(io.BytesIO(response.content)).read("manifest.json"))
+    _expect(
+        d,
+        "1  user B's export has no transactions",
+        b_manifest["files"]["transactions.csv"]["rows"],
+        0,
+    )
     return d.results
 
 
@@ -328,9 +414,10 @@ def main() -> int:
             audience="authenticated",
             algorithms=["ES256"],
         )
-        app = create_app(settings, token_verifier=verifier)
+        # "Today" is fixed so every hand-calculated answer stays true on any day you run it.
+        clock = FixedClock.at_date(DEMO_TODAY)
+        app = create_app(settings, clock=clock, token_verifier=verifier)
         scope = session_scope_from(app.state.session_factory)
-        clock = SystemClock()
 
         def token_for(user: str) -> str:
             email = f"demo.{user}@example.test"
