@@ -18,10 +18,10 @@ import uuid
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, exists, func, not_, or_, select
+from sqlalchemy import ColumnElement, Select, exists, not_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.errors import NotFoundError, ProblemError
@@ -58,24 +58,43 @@ def _pairable(tx: type[Transaction], direction: str) -> list[ColumnElement[bool]
     ]
 
 
-def candidate_pairs(
-    session: Session, user_id: UUID, touching: Iterable[UUID] | None = None
-) -> list[Candidate]:
+def _pairs_statement(user_id: UUID) -> tuple[Select[tuple[Transaction, Transaction]], Any, Any]:
     debit, credit = aliased(Transaction), aliased(Transaction)
     statement = select(debit, credit).where(
         debit.user_id == user_id,
         credit.user_id == user_id,
         debit.amount == credit.amount,
         debit.account_id != credit.account_id,
-        func.abs(debit.posted_on - credit.posted_on) <= MAX_DAYS_APART,
+        # A range on posted_on (not abs(...) <= 3) so ix_transactions_user_amount_posted
+        # finds the other side with one index lookup.
+        credit.posted_on.between(
+            debit.posted_on - MAX_DAYS_APART, debit.posted_on + MAX_DAYS_APART
+        ),
         *_pairable(debit, "debit"),
         *_pairable(credit, "credit"),
     )
-    if touching is not None:
+    return statement, debit, credit
+
+
+def candidate_pairs(
+    session: Session, user_id: UUID, touching: Iterable[UUID] | None = None
+) -> list[Candidate]:
+    """Possible transfer pairs, newest first. With ``touching``, only pairs that include one
+    of those transactions: one query per side, each starting from the given rows, so it stays
+    fast even right after an import, when PostgreSQL's statistics do not know the new rows."""
+    if touching is None:
+        statement, debit, credit = _pairs_statement(user_id)
+        rows = [tuple(r) for r in session.execute(statement).all()]
+    else:
         ids = list(touching)
-        statement = statement.where(or_(debit.id.in_(ids), credit.id.in_(ids)))
-    statement = statement.order_by(debit.posted_on.desc(), debit.id, credit.id)
-    rows = session.execute(statement).all()
+        found: dict[tuple[UUID, UUID], tuple[Transaction, Transaction]] = {}
+        for side in ("debit", "credit"):
+            statement, debit, credit = _pairs_statement(user_id)
+            given = debit if side == "debit" else credit
+            for d, c in session.execute(statement.where(given.id.in_(ids))).all():
+                found[(d.id, c.id)] = (d, c)
+        rows = list(found.values())
+    rows.sort(key=lambda pair: (-pair[0].posted_on.toordinal(), pair[0].id, pair[1].id))
     last4 = _last4_by_account(session, user_id)
     return [
         Candidate(

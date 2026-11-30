@@ -19,6 +19,7 @@ Commands
     backup [FILE]   pg_dump the dev database (custom format) into backups/
     restore FILE --yes   replace the dev database with a backup (destructive)
     demo            every user journey through the API on a scratch database, PASS/FAIL table
+    perf            timings with 50,000 transactions on a scratch database (target < 1 s)
 
 Settings come from environment variables; a repo-root .env file (never committed)
 is read first if it exists. Always use 127.0.0.1, never localhost (see README).
@@ -307,8 +308,17 @@ def cmd_restore(args: argparse.Namespace) -> int:
 
 
 def cmd_demo(_: argparse.Namespace) -> int:
+    return _on_scratch_database("finance_demo_scratch", "DEMO_DATABASE_URL", "app.tools.demo")
+
+
+def cmd_perf(_: argparse.Namespace) -> int:
+    return _on_scratch_database("finance_perf_scratch", "PERF_DATABASE_URL", "app.tools.perf")
+
+
+def _on_scratch_database(name: str, variable: str, module: str) -> int:
+    """Create a migrated scratch database, run ``module`` against it, then drop it."""
     env = base_env()
-    scratch = _with_database(env["TEST_DATABASE_URL"], "finance_demo_scratch")
+    scratch = _with_database(env["TEST_DATABASE_URL"], name)
     for args in (
         [PYTHON, "-m", "app.tools.dbadmin", "drop", scratch],
         [PYTHON, "-m", "app.tools.dbadmin", "create", scratch],
@@ -317,8 +327,8 @@ def cmd_demo(_: argparse.Namespace) -> int:
             return 1
     if alembic(scratch, "upgrade", "head") != 0:
         return 1
-    env["DEMO_DATABASE_URL"] = scratch
-    code = run([PYTHON, "-m", "app.tools.demo"], env=env)
+    env[variable] = scratch
+    code = run([PYTHON, "-m", module], env=env)
     run([PYTHON, "-m", "app.tools.dbadmin", "drop", scratch], env=env)
     return code
 
@@ -352,6 +362,7 @@ def main() -> int:
     restore.add_argument("--yes", action="store_true")
     restore.set_defaults(func=cmd_restore)
     sub.add_parser("demo").set_defaults(func=cmd_demo)
+    sub.add_parser("perf").set_defaults(func=cmd_perf)
     args = parser.parse_args()
     return int(args.func(args))
 

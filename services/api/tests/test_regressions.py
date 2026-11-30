@@ -41,3 +41,23 @@ def test_openapi_documents_the_real_error_shape(settings: Settings):
     }
     assert "401" in responses
     assert "HTTPValidationError" not in spec["components"]["schemas"]
+
+
+def test_committing_a_large_statement_inserts_every_row(client: TestClient, user_a: ApiUser):
+    """Found by `dev.py perf` (M11): one INSERT for all rows passed PostgreSQL's limit of
+    65,535 query parameters (11 per row), so statements over ~5,900 rows failed to commit."""
+    from app.tools.perf import statement_csv
+
+    account = client.post(
+        "/api/v1/accounts", json={"name": "Big", "account_type": "bank"}, headers=user_a.headers
+    ).json()
+    preview = client.post(
+        "/api/v1/imports",
+        files={"file": ("big.csv", statement_csv(6_500), "text/csv")},
+        data={"account_id": account["id"], "profile_id": "generic_indian_bank_v1"},
+        headers=user_a.headers,
+    )
+    assert preview.status_code == 201, preview.text
+    commit = client.post(f"/api/v1/imports/{preview.json()['id']}/commit", headers=user_a.headers)
+    assert commit.status_code == 200, commit.text
+    assert (commit.json()["status"], commit.json()["rows_imported"]) == ("completed", 6_500)

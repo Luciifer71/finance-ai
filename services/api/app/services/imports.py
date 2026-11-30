@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import case, delete, func, literal, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -264,46 +264,39 @@ def commit_import(session: Session, user_id: UUID, import_id: UUID, now: datetim
             f"An import that is {record.status} cannot be committed.",
         )
 
-    valid = list(
-        session.scalars(
-            select(ImportRow)
-            .where(ImportRow.import_id == record.id, ImportRow.status == "valid")
-            .order_by(ImportRow.row_number)
-        )
-    )
-    inserted: set[str] = set()
-    new_ids: list[UUID] = []
-    if valid:
-        result = session.execute(
-            insert(Transaction)
-            .values(
-                [
-                    {
-                        "user_id": user_id,
-                        "account_id": record.account_id,
-                        "import_id": record.id,
-                        "import_row_number": row.row_number,
-                        "amount": row.amount,
-                        "direction": row.direction,
-                        "transaction_type": "expense" if row.direction == "debit" else "income",
-                        "description": row.description,
-                        "source": record.source,
-                        "fingerprint": row.fingerprint,
-                        "posted_on": row.posted_on,
-                    }
-                    for row in valid
-                ]
-            )
-            .on_conflict_do_nothing(
-                index_elements=[Transaction.account_id, Transaction.fingerprint]
-            )
-            .returning(Transaction.id, Transaction.fingerprint)
-        )
-        for new_id, fingerprint in result.all():
-            inserted.add(fingerprint)
-            new_ids.append(new_id)
-    # Rows imported meanwhile by another file are skipped, and marked so in the preview.
-    raced = [row.fingerprint for row in valid if row.fingerprint not in inserted]
+    # One INSERT ... SELECT copies the staged valid rows: no row travels between Python and
+    # the database, so 20,000 rows take one statement and no parameter limit applies.
+    # ON CONFLICT skips rows that another file imported meanwhile.
+    columns = [
+        "id", "user_id", "account_id", "import_id", "import_row_number", "amount", "direction",
+        "transaction_type", "description", "source", "fingerprint", "posted_on",
+    ]  # fmt: skip
+    staged = select(
+        func.gen_random_uuid(),
+        literal(user_id),
+        literal(record.account_id),
+        ImportRow.import_id,
+        ImportRow.row_number,
+        ImportRow.amount,
+        ImportRow.direction,
+        case((ImportRow.direction == "debit", "expense"), else_="income"),
+        ImportRow.description,
+        literal(record.source),
+        ImportRow.fingerprint,
+        ImportRow.posted_on,
+    ).where(ImportRow.import_id == record.id, ImportRow.status == "valid")
+    inserted = session.execute(
+        insert(Transaction)
+        .from_select(columns, staged)
+        .on_conflict_do_nothing(index_elements=[Transaction.account_id, Transaction.fingerprint])
+        .returning(Transaction.id, Transaction.fingerprint)
+    ).all()
+    new_ids = [row.id for row in inserted]
+    # Valid rows that were not inserted were imported meanwhile by another file (rare):
+    # mark them so in the preview.
+    valid = list(session.scalars(staged.with_only_columns(ImportRow.fingerprint)))
+    inserted_fingerprints = {row.fingerprint for row in inserted}
+    raced = [fp for fp in valid if fp not in inserted_fingerprints]
     if raced:
         session.execute(
             update(ImportRow)
@@ -314,7 +307,7 @@ def commit_import(session: Session, user_id: UUID, import_id: UUID, now: datetim
     _record_statement_balance(session, user_id, record)
     # Unambiguous self-transfers are paired now (actor "system"); the rest are suggestions.
     transfers.auto_pair(session, user_id, new_ids)
-    record.rows_imported = len(inserted)
+    record.rows_imported = len(new_ids)
     record.rows_skipped += len(raced)
     record.status = "completed"
     record.completed_at = now
