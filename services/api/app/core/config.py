@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     rate_limit_exports_per_hour: int = 5
     rate_limit_assistant_per_hour: int = 30
     rate_limit_public_per_minute: int = 60
+    # Repeated failed sign-ins from one address -> one access_audit row (Krishay: 5 in 15 min).
+    auth_failure_threshold: int = 5
+    auth_failure_window_minutes: int = 15
+    # Use X-Forwarded-For for the caller's address. Only when hosted behind a known proxy:
+    # without one, anyone can fake the header (Krishay: off by default).
+    trust_proxy_headers: bool = False
 
     @field_validator("auth_algorithms", "cors_allow_origins", mode="before")
     @classmethod

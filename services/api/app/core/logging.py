@@ -34,7 +34,7 @@ _SECRET_PAIR = re.compile(
 )
 
 # Our own identifiers (random hex/UUIDs, hashes) contain digit runs but no user data.
-_SAFE_KEYS = frozenset({"request_id", "user_hash", "user", "job_id"})
+_SAFE_KEYS = frozenset({"request_id", "user_hash", "user", "job_id", "address_hash"})
 
 # Attributes every LogRecord has; anything else was passed with ``extra=``.
 _STANDARD_ATTRS = set(vars(logging.makeLogRecord({}))) | {"message", "asctime"}

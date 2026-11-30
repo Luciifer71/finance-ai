@@ -16,6 +16,7 @@ from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from app.core.openapi import install_openapi
+from app.core.ratelimit import AddressHasher, FailedSignIns, RateLimiter, limits_from
 from app.core.security import TokenVerifier, build_token_verifier
 from app.database import create_db_engine, create_session_factory
 
@@ -24,6 +25,8 @@ def create_app(
     settings: Settings | None = None,
     clock: Clock | None = None,
     token_verifier: TokenVerifier | None = None,
+    rate_limiter: RateLimiter | None = None,
+    failed_sign_ins: FailedSignIns | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     settings.validate_for_startup()
@@ -40,6 +43,16 @@ def create_app(
     app.state.clock = clock or SystemClock()
     # Tests inject a verifier holding their own key pair; no network in tests.
     app.state.token_verifier = token_verifier or build_token_verifier(settings)
+    # Rate limits and failed sign-in counting live in this process's memory (single instance).
+    app.state.rate_limiter = (
+        (rate_limiter or RateLimiter(limits_from(settings)))
+        if settings.rate_limit_enabled
+        else None
+    )
+    app.state.failed_sign_ins = failed_sign_ins or FailedSignIns(
+        settings.auth_failure_threshold, settings.auth_failure_window_minutes * 60
+    )
+    app.state.address_hasher = AddressHasher()
     app.state.engine = create_db_engine(settings.database_url) if settings.database_url else None
     app.state.session_factory = (
         create_session_factory(app.state.engine) if app.state.engine is not None else None

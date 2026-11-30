@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 
 from app.api.deps import CurrentUser, DbSession
+from app.api.limits import limit_per_user
 from app.core.clock import Clock
 from app.core.dependencies import get_clock
 from app.services import audit
@@ -16,6 +17,7 @@ ClockDep = Annotated[Clock, Depends(get_clock)]
 
 @router.get(
     "/export",
+    dependencies=[Depends(limit_per_user("exports"))],
     response_class=Response,
     responses={200: {"content": {"application/zip": {}}, "description": "A zip of your data"}},
 )

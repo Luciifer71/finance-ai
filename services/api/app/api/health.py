@@ -1,14 +1,15 @@
 """Liveness and readiness checks (public, no authentication)."""
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from app.api.limits import limit_by_address
 from app.core.migrations import head_revision
 
-router = APIRouter(tags=["health"])
+router = APIRouter(tags=["health"], dependencies=[Depends(limit_by_address)])
 
 
 class HealthResponse(BaseModel):

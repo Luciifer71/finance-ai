@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
 from app.api.deps import CurrentUser, DbSession
+from app.api.limits import limit_per_user
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.dependencies import get_app_settings, get_clock
@@ -72,7 +73,12 @@ def import_out(
     )
 
 
-@router.post("/imports", response_model=ImportOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/imports",
+    response_model=ImportOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_per_user("imports"))],
+)
 def upload_statement(
     user: CurrentUser,
     session: DbSession,
