@@ -7,11 +7,11 @@ MERGE_POLICY: auto-after-green-ci
 <!-- Change to "wait-for-human" if Krishay wants to review each PR before it merges. -->
 
 ## Status
-- Current milestone: M11 (M0-M10 done)
+- Current milestone: M12 (M0-M11 done)
 - Status: IN PROGRESS
-- Branch: `claude/hopeful-euler-ro7kla`, restarted from main after PR #8 (M0-M4 merged in PR #7,
-  M5-M9 in PR #8)
-- Last updated: 2026-11-29
+- Branch: `claude/hopeful-euler-ro7kla`, restarted from main after each merge (M0-M4 PR #7,
+  M5-M9 PR #8, M10 PR #9); Krishay pushes a `feat/m<N>-...` copy and the PR comes from it
+- Last updated: 2026-11-30
 
 ## Milestones
 | ID | Name | Status | PR | Learning note |
@@ -27,8 +27,8 @@ MERGE_POLICY: auto-after-green-ci
 | M7 | Week-2 gate: export, restore, isolation, end-to-end | done | #8 | docs/learning/M7-export-restore-seed.md |
 | M8 | Goals, wishlist, projections, purchase scenario | done | #8 | docs/learning/M8-goals-scenarios.md |
 | M9 | Forecast and insights | done | #8 | docs/learning/M9-forecast-insights.md |
-| M10 | Assistant | done | (next PR) | docs/learning/M10-assistant.md |
-| M11 | Security, reliability, performance | todo | | |
+| M10 | Assistant | done | #9 | docs/learning/M10-assistant.md |
+| M11 | Security, reliability, performance | done | (next PR) | docs/learning/M11-security-performance.md |
 | M12 | Provider matrix and import diagnostics | todo | | |
 | M13 | Release candidate and acceptance | todo | | |
 
@@ -37,6 +37,28 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Decisions
 (Date, decision, reason. Include every dependency added and every deviation from the handoff.)
+- 2026-11-30 Krishay's answers for M11: (1) 5 failed sign-ins from one address within 15 minutes
+  write one `access_audit` row (`auth_failed_repeatedly`, user_id null) with an HMAC of the address,
+  never the address; (2) `X-Forwarded-For` ignored unless `TRUST_PROXY_HEADERS=true` (for hosting
+  behind a known proxy; then the last entry is used); (3) every import/export/assistant attempt counts
+  toward its limit, also rejected ones.
+- 2026-11-30 M11: rate limits are in-process token buckets keyed by the token subject (general) or
+  user id (imports/exports/assistant), per address before sign-in and on health routes; single
+  instance only (documented accepted risk). The HMAC key is random per process (no new secret to
+  manage; repeats are not linked across restarts). A missing token counts as a failed sign-in.
+  Tests and the demo keep `RATE_LIMIT_ENABLED=false`; `tests/test_security.py` turns it on with a
+  fake monotonic clock. The session-wide log check also forbids email addresses in logs.
+- 2026-11-30 M11 performance fixes (from `dev.py perf` + EXPLAIN ANALYZE): import commit uses one
+  `INSERT ... SELECT` from `import_rows` (was one multi-VALUES INSERT that broke above ~5,900 rows:
+  65,535-parameter limit); "imported meanwhile" rows are found by comparing returned fingerprints in
+  Python instead of a NOT EXISTS update (stale statistics gave it a 1.9 s plan). Transfer matching with
+  `touching` runs one query per side starting from the given ids, with `posted_on BETWEEN d-3 AND
+  d+3` instead of `abs(...) <= 3`. New migration 5e1a9c3b7d20: `ix_transactions_user_amount_posted`
+  (transfer matching) and partial `ix_transactions_refund_of` (refund checks). Other IN lists stay
+  under the limit at the 20,000-row maximum (largest ~40,000 values).
+- 2026-11-30 M11 job retry review: no change needed. Handler changes and `succeeded` commit together;
+  `categorize_import` locks rows (`SKIP LOCKED`) and only touches `category_source = 'none'`, so a
+  second run (or a re-queued slow job) is a no-op. Recorded in `docs/threat-model.md` section 5.
 - 2026-11-29 Krishay's answers for M10: (1) a question without a period is answered with "Which
   period?" (no guess); (2) "Can I afford X?" without a named account adds bank, cash and wallet
   balances (credit accounts left out), status estimated if any is; the balance answer shows the same
@@ -242,6 +264,14 @@ MERGE_POLICY: auto-after-green-ci
 
 ## Evidence log
 (Commands run and their results that prove a milestone works, e.g. test counts, timings, backup dry run.)
+- 2026-11-30 M11: `dev.py check` all 10 PASS; 556 tests; coverage 95%; demo 30/30; the
+  session-wide log check passes (and fails a deliberate email leak: verified by hand).
+  `dev.py perf` (one user, 50,000 transactions, median of 5, this cloud container): transactions
+  first page 49 ms, next page 52 ms, search 48 ms, category+year 12 ms; reports summary 18 ms,
+  3-year monthly series 41 ms, categories 30 ms; accounts with balances 37 ms; budgets 13 ms;
+  forecast 130 ms; insights 551 ms; assistant 43 ms; 5,000-row upload+preview 624 ms; 5,000-row
+  commit 591 ms (was: >10 min, and >5,900 rows failed). EXPLAIN ANALYZE of transfer matching on a
+  fresh table: nested loops over 25,000 x 2,500 rows (>60 s) before; index lookups after.
 - 2026-11-29 M10: `dev.py check` all 10 PASS; 537 tests; coverage 96%; demo 30/30. 66-question
   table (supported, ambiguous, mutation, other people, injection). Numbers equal /reports/summary,
   /reports/categories, /budgets/status, /goals/{id}/projection, /scenarios/purchase,

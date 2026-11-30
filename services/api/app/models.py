@@ -374,6 +374,14 @@ class Transaction(Base):
         Index("ix_transactions_user_posted", "user_id", "posted_on"),
         Index("ix_transactions_account", "account_id"),
         Index("ix_transactions_transfer_group", "transfer_group_id"),
+        # Transfer matching: same user, same amount, posted within 3 days.
+        Index("ix_transactions_user_amount_posted", "user_id", "amount", "posted_on"),
+        # "Has this transaction been refunded?" Only refunds set refund_of_id.
+        Index(
+            "ix_transactions_refund_of",
+            "refund_of_id",
+            postgresql_where=text("refund_of_id IS NOT NULL"),
+        ),
     )
 
 

@@ -6,7 +6,9 @@ transaction that is rolled back at the end of each test. Service code may call
 releases a savepoint, so nothing ever reaches the database for good.
 """
 
+import logging
 import os
+import re
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -23,9 +25,54 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import FixedClock
 from app.core.config import Settings
+from app.core.logging import ContextFilter, JsonFormatter, RedactingFilter
 from app.core.security import StaticKeyProvider, TokenVerifier, key_id_for, mint_token
 from app.database import get_db
 from app.main import create_app
+
+# --- every log line of the whole test run is checked for secrets (M11) ----------------
+
+
+class _CapturingHandler(logging.Handler):
+    """Formats records exactly like production (same filters, same JSON) and keeps them."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.DEBUG)
+        self.lines: list[str] = []
+        self.setFormatter(JsonFormatter())
+        self.addFilter(ContextFilter())
+        self.addFilter(RedactingFilter())
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(self.format(record))
+
+
+LOG_CAPTURE = _CapturingHandler()
+logging.getLogger().addHandler(LOG_CAPTURE)
+
+# What must never appear in a log line: tokens, keys, passwords, and personal data
+# (email addresses, account-number-like digit runs).
+FORBIDDEN_IN_LOGS = {
+    "JWT": re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"),
+    "bearer token": re.compile(r"bearer\s+(?!\[REDACTED\])\S", re.I),
+    "private key": re.compile(r"PRIVATE KEY|BEGIN [A-Z ]*KEY"),
+    "fake token used in tests": re.compile(r"not-a-real-token"),
+    "email address": re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", re.I),
+    "password value": re.compile(r"password[\"']?\s*[:=]\s*[\"']?(?!\[REDACTED\])\w", re.I),
+}
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    leaks = [
+        f"{name}: {line[:200]}"
+        for line in LOG_CAPTURE.lines
+        for name, pattern in FORBIDDEN_IN_LOGS.items()
+        if pattern.search(line)
+    ]
+    if leaks:
+        print("\nSECRETS OR PERSONAL DATA IN LOG LINES:\n" + "\n".join(leaks[:20]))
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
 
 # A fixed "today" for API tests: Wednesday 18 Nov 2026, noon in India.
 TODAY = date(2026, 11, 18)

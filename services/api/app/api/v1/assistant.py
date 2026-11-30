@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 
 from app.api.deps import CurrentUser, DbSession
+from app.api.limits import limit_per_user
 from app.core.clock import Clock
 from app.core.dependencies import get_clock
 from app.schemas.assistant import AskIn, AskOut, CitationOut
@@ -15,7 +16,7 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
 ClockDep = Annotated[Clock, Depends(get_clock)]
 
 
-@router.post("/ask", response_model=AskOut)
+@router.post("/ask", response_model=AskOut, dependencies=[Depends(limit_per_user("assistant"))])
 def ask(body: AskIn, user: CurrentUser, session: DbSession, clock: ClockDep) -> AskOut:
     """Answer one question about your own money. Never changes anything: the database
     itself refuses writes for the rest of this request."""
